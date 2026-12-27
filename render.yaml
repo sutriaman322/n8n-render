@@ -1,0 +1,48 @@
+# Blueprint Render untuk n8n — dipakai lewat "New → Blueprint" atau Render API.
+# Catatan: blok `disk` hanya tersedia pada plan berbayar (starter ke atas).
+# Tanpa disk, Render menghapus filesystem setiap deploy → workflow & kredensial hilang.
+services:
+  - type: web
+    name: n8n
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter          # $7/bulan; free plan TIDAK bisa pasang persistent disk
+    region: singapore      # terdekat dari Indonesia
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    disk:
+      name: n8n-data
+      mountPath: /home/node/.n8n
+      sizeGB: 1            # cukup untuk SQLite + binary data; ~$0.25/GB/bulan
+    envVars:
+      - key: N8N_HOST
+        fromService:
+          type: web
+          name: n8n
+          property: host
+      - key: WEBHOOK_URL
+        fromService:
+          type: web
+          name: n8n
+          property: host
+      - key: N8N_PROTOCOL
+        value: https
+      - key: N8N_PORT
+        value: 5678
+      - key: N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
+        value: "false"
+      - key: N8N_RUNNERS_ENABLED
+        value: "false"
+      - key: GENERIC_TIMEZONE
+        value: Asia/Jakarta
+      - key: TZ
+        value: Asia/Jakarta
+      - key: N8N_DIAGNOSTICS_ENABLED
+        value: "false"
+      # Kunci enkripsi HARUS sama dengan file config lokal supaya kredensial
+      # yang dimigrasikan tetap bisa dibaca. Isi manual di dashboard (sync: false).
+      - key: N8N_ENCRYPTION_KEY
+        sync: false
+      # Kunci API untuk dashboard (Vercel) membaca daftar workflow.
+      - key: N8N_API_KEY
+        sync: false
